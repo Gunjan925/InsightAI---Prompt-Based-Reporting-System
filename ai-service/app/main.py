@@ -17,15 +17,19 @@ app = FastAPI(
     version="1.0.0"
 )
 
+import os
+
 # CORS middleware mapping to allow cross-origin calls
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "http://localhost:8000")
+origins = [origin.strip() for origin in allowed_origins_env.split(",") if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8000", # backend
-    ],
+    allow_origins=origins if origins else ["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    allow_origin_regex=r"https://.*\.onrender\.com"
 )
 
 # Attach the global error handlers
