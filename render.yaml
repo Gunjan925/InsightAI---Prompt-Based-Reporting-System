@@ -1,0 +1,89 @@
+# # Render Blueprint Spec for InsightAI - Prompt Based Reporting System
+# # Deploy Frontend, Backend, AI Microservice, and MySQL all on Render in 1 Click!
+
+# services:
+#   # ---------------------------------------------------------------------------
+#   # 1. MySQL Database (Private Service using official Docker image)
+#   # ---------------------------------------------------------------------------
+#   - type: pserv
+#     name: insightai-mysql
+#     env: docker
+#     image:
+#       url: docker.io/library/mysql:8.0
+#     disk:
+#       name: mysql-data
+#       mountPath: /var/lib/mysql
+#       sizeGB: 5
+#     envVars:
+#       - key: MYSQL_ROOT_PASSWORD
+#         value: insightai_root_secure_pass_123!
+#       - key: MYSQL_DATABASE
+#         value: insightai
+#       - key: MYSQL_USER
+#         value: insightai_user
+#       - key: MYSQL_PASSWORD
+#         value: insightai_pass_123!
+
+#   # ---------------------------------------------------------------------------
+#   # 2. AI Microservice (FastAPI + ChromaDB + PyTorch + Gemini API)
+#   # ---------------------------------------------------------------------------
+#   - type: web
+#     name: insightai-ai-service
+#     env: python
+#     rootDir: ai-service
+#     buildCommand: pip install -r requirements.txt
+#     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+#     plan: starter # 1 GB RAM minimum required for sentence-transformers model
+#     envVars:
+#       - key: GEMINI_API_KEY
+#         sync: false # Set manually in Render dashboard
+#       - key: CHROMA_DB_PATH
+#         value: ./chroma_db
+#       - key: EMBEDDING_MODEL_NAME
+#         value: all-MiniLM-L6-v2
+#       - key: LOG_LEVEL
+#         value: INFO
+
+#   # ---------------------------------------------------------------------------
+#   # 3. Backend API Service (FastAPI + SQLAlchemy)
+#   # ---------------------------------------------------------------------------
+#   - type: web
+#     name: insightai-backend
+#     env: python
+#     rootDir: backend
+#     buildCommand: pip install -r requirements.txt
+#     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+#     plan: free
+#     envVars:
+#       - key: DATABASE_URL
+#         value: mysql+pymysql://insightai_user:insightai_pass_123!@insightai-mysql:3306/insightai
+#       - key: JWT_SECRET_KEY
+#         generateValue: true
+#       - key: JWT_ALGORITHM
+#         value: HS256
+#       - key: ACCESS_TOKEN_EXPIRE_MINUTES
+#         value: "1440"
+#       - key: AI_SERVICE_URL
+#         fromService:
+#           type: web
+#           name: insightai-ai-service
+#           property: url
+
+#   # ---------------------------------------------------------------------------
+#   # 4. Frontend Web App (React 19 + Vite SPA)
+#   # ---------------------------------------------------------------------------
+#   - type: site
+#     name: insightai-frontend
+#     rootDir: frontend
+#     buildCommand: npm i && npm run build
+#     staticPublishPath: dist
+#     routes:
+#       - type: rewrite
+#         source: /*
+#         destination: /index.html
+#     envVars:
+#       - key: VITE_API_URL
+#         fromService:
+#           type: web
+#           name: insightai-backend
+#           property: url
